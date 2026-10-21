@@ -59,9 +59,11 @@
   .badge{display:inline-flex;align-items:center;gap:6px;background:var(--primary-soft);color:var(--primary-deep);font-size:13px;font-weight:700;padding:5px 12px;border-radius:999px}
   .badge.empty{background:var(--danger-soft);color:var(--danger)}
   .badge span{font-weight:900;font-size:15px}
-  .chips{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px}
-  .chip{background:#F3F0E7;border:1px solid var(--line);border-radius:999px;padding:3px 12px;font-size:13px;color:#4a545e}
+  .chips{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;max-height:150px;overflow-y:auto}
+  .chip{background:#F3F0E7;border:1px solid var(--line);border-radius:999px;padding:3px 12px;font-size:13px;color:#4a545e;transition:background .15s,border-color .15s,color .15s;cursor:pointer}
   .chip b{color:var(--primary);font-weight:700;margin-right:5px}
+  .chip.current{background:var(--primary);border-color:var(--primary);color:#fff}
+  .chip.current b{color:#fff}
   /* ===== 设置区 ===== */
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
   .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
@@ -96,13 +98,17 @@
   .btn .ic-on{display:none}
   /* 进度 */
   .progress-block{margin-top:20px}
-  .progress-bar{height:8px;background:#ECE7DA;border-radius:999px;overflow:hidden}
-  .progress-fill{height:100%;width:0%;background:var(--primary);border-radius:999px;transition:width .3s ease}
+  .progress-slider{width:100%;accent-color:var(--primary);margin-bottom:4px;cursor:pointer}
   .status{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:13.5px;color:var(--muted)}
   .status .dot{width:10px;height:10px;border-radius:50%;background:#C7C2B4}
   .status.running .dot{background:var(--accent);animation:blink 1s infinite}
   .status.done .dot{background:var(--primary)}
   @keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+  /* 跳跃按钮（右下角） */
+  .jump-btns{position:fixed;right:22px;bottom:52px;display:flex;gap:8px;z-index:50}
+  .jump-btn{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}
+  .jump-btn:hover{border-color:var(--primary);color:var(--primary-deep)}
+  .jump-btn:disabled{opacity:.4;cursor:not-allowed}
   /* ===== 提示 ===== */
   .toast-wrap{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
   .toast{background:var(--ink);color:#fff;padding:11px 18px;border-radius:12px;font-size:13.5px;box-shadow:0 8px 24px rgba(0,0,0,.2);max-width:90vw;opacity:0;transform:translateY(8px);transition:opacity .25s,transform .25s}
@@ -146,8 +152,8 @@
   <!-- ===== 步骤1：输入单词 ===== -->
   <section class="card">
     <div class="card-title"><span class="step-num">1</span>输入单词列表</div>
-    <div class="hint">粘贴格式不限：一行一个单词 / 短语，或用英文逗号、中文逗号、分号、"、"，以及"单词：释义"的格式均可。程序会自动解析并去除重复项。</div>
-    <textarea id="wordsInput" placeholder="apple&#10;banana, cat&#10;go to school：去上学&#10;1. happy&#10;sunny; rainy"></textarea>
+    <div class="hint">粘贴格式仅限：一行一个单词 / 短语（兼容"单词：释义"格式）。程序会自动解析并去除重复项。</div>
+    <textarea id="wordsInput" placeholder="apple&#10;go to school：去上学&#10;1. happy&#10;banana"></textarea>
     <div class="countline">
       <div>
         <span id="countBadge" class="badge empty">已识别 <span id="countNum">0</span> 个单词</span>
@@ -162,22 +168,32 @@
       <div class="field">
         <label>两遍之间的间隔 <span class="sub">（秒）</span></label>
         <div class="range-row">
-          <input type="range" id="gapRange" min="3" max="12" step="0.5" value="6">
+          <input type="range" id="gapRange" min="0.5" max="10" step="0.5" value="6">
           <span class="range-val" id="gapVal">6s</span>
         </div>
       </div>
       <div class="field">
         <label>每个单词之间的间隔 <span class="sub">（秒）</span></label>
         <div class="range-row">
-          <input type="range" id="interGapRange" min="1" max="8" step="0.5" value="6.5">
-          <span class="range-val" id="interGapVal">6.5s</span>
+          <input type="range" id="interGapRange" min="0.5" max="10" step="0.5" value="6">
+          <span class="range-val" id="interGapVal">6s</span>
         </div>
       </div>
     </div>
     <div class="grid3" style="margin-top:14px">
       <div class="field">
         <label>每词朗读遍数</label>
-        <input type="number" id="repsInput" min="1" max="3" value="2">
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+          <input type="number" id="repsInput" min="1" max="3" value="2" style="width:25%">
+          <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#3d4853;cursor:pointer;white-space:nowrap" title="勾选后跳过开场白，直接朗读单词">
+            <input type="checkbox" id="skipIntroCheck" style="width:16px;height:16px;accent-color:var(--primary)">
+            跳过开场白
+          </label>
+          <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#3d4853;cursor:pointer;white-space:nowrap" title="朗读每个单词前的序号">
+            <input type="checkbox" id="ordinalOnCheck" checked style="width:16px;height:16px;accent-color:var(--primary)">
+            朗读序号
+          </label>
+        </div>
       </div>
       <div class="field">
         <label>序号朗读方式</label>
@@ -239,8 +255,12 @@
       </button>
     </div>
     <div class="progress-block" id="progressBlock" style="display:none">
-      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      <input type="range" id="progressSlider" class="progress-slider" min="0" max="0" value="0" step="1" title="拖动跳跃到指定单词">
       <div class="status" id="status"><span class="dot"></span><span id="statusText">准备中…</span></div>
+    </div>
+    <div class="jump-btns" id="jumpBtns" style="display:none">
+      <button type="button" id="btnPrevWord" class="jump-btn">← 上一个</button>
+      <button type="button" id="btnNextWord" class="jump-btn">下一个 →</button>
     </div>
     <div class="hint" style="margin-top:16px">目前下载功能正在开发调试中仅支持内录生成音频。播放与试听无需任何授权，立即生效。</div>
   </section>
@@ -356,18 +376,15 @@
       if(!l){ return; }
       // 若含冒号，取冒号左侧作为单词（兼容"单词：释义"）
       if(/[：:]/.test(l)){ l = l.split(/[：:]/)[0].trim(); }
-      // 再按逗号/分号/、切分
-      var parts = l.split(/[,，;；、]/);
-      parts.forEach(function(p){
-        var w = p.trim();
-        if(!w){ return; }
-        w = w.replace(/^\s*\d{1,3}[\.\)）\]、]\s*/,'');   // 去掉编号 1. / 1) / 1、
-        w = w.replace(/^[\-•·]\s*/,'');                  // 去掉无序符号
-        w = w.trim();
-        if(!w){ return; }
-        var key = w.toLowerCase();
-        if(!map[key]){ map[key] = true; seen.push(w); }
-      });
+      // 仅限一行一个单词/短语：不再按英文/中文逗号、分号、顿号切分
+      var w = l;
+      if(!w){ return; }
+      w = w.replace(/^\s*\d{1,3}[\.\)）\]、]\s*/,'');   // 去掉编号 1. / 1) / 1、
+      w = w.replace(/^[\-•·]\s*/,'');                  // 去掉无序符号
+      w = w.trim();
+      if(!w){ return; }
+      var key = w.toLowerCase();
+      if(!map[key]){ map[key] = true; seen.push(w); }
     });
     return seen;
   }
@@ -381,6 +398,30 @@
     if(n<10000){ var t2=Math.floor(n/1000), r2=n%1000; return d[t2]+'千'+(r2?(r2<100?'零'+cnNum(r2):cnNum(r2)):''); }
     return String(n);
   }
+  /* ================= 中英文混合拆分 ================= */
+  // 把条目按语种拆成朗读段：中文段用中文音色(Xiaoxiao)，英文段用英文音色(Ryan)，保持原顺序
+  // 支持纯中文、纯英文、中英混合（如 "apple 苹果" / "苹果apple"）；撇号与连字符视为英文的一部分
+  function splitMixed(text){
+    var parts = [];
+    var buf = '';
+    var cur = null;
+    var zhRe = /[\u4e00-\u9fa5]/;
+    var enRe = /[a-zA-Z]/;
+    for(var i=0;i<text.length;i++){
+      var ch = text.charAt(i);
+      var t = zhRe.test(ch) ? 'zh' : (enRe.test(ch) ? 'en' : ((cur === 'en' && /['\-]/.test(ch)) ? 'en' : null));
+      if(t !== null && t === cur){
+        buf += ch;
+      }else{
+        if(cur !== null){ parts.push({text: buf, voice: cur}); }
+        buf = (t !== null) ? ch : '';
+        cur = t;
+      }
+    }
+    if(cur !== null){ parts.push({text: buf, voice: cur}); }
+    if(!parts.length){ parts.push({text: text, voice: 'en'}); } // 无中英文（如纯数字）按英文音色朗读
+    return parts;
+  }
   /* ================= 序列生成 ================= */
   function getSettings(){
     var ord = 'num'; // 默认阿拉伯数字
@@ -393,33 +434,15 @@
       reps: Math.min(3, Math.max(1, parseInt(document.getElementById('repsInput').value,10)||2)),
       ordinal: ord,
       zhRate: parseFloat(document.getElementById('zhRateRange').value),
-      enRate: parseFloat(document.getElementById('enRateRange').value)
+      enRate: parseFloat(document.getElementById('enRateRange').value),
+      skipIntro: document.getElementById('skipIntroCheck').checked,
+      ordinalOn: document.getElementById('ordinalOnCheck').checked
     };
   }
-  function buildSteps(words, s, preview){
-    var steps = [];
-    // 开场（拆成多段避免 Chrome 长句截断）
-    steps.push({k:'speak', text:'Creative Learner，单词听写，即将开始，请做好准备，本次听写共 ' + words.length + ' 个单词。', voice:'zh'});
-    steps.push({k:'speak', text:'每个单词读两遍，中间有几秒钟的间隔，请在单词前面标上序号。', voice:'zh'});
-    steps.push({k:'wait', ms:900});
-    var count = preview ? Math.min(words.length, 1) : words.length;
-    for(var i=0;i<count;i++){
-      var n = i+1;
-      var ordinalText = (s.ordinal==='cn') ? ('第' + cnNum(n) + '题') : String(n);
-      steps.push({k:'speak', text:ordinalText, voice:'zh', wi:n});
-      steps.push({k:'wait', ms:350});
-      for(var r=0; r<s.reps; r++){
-        steps.push({k:'speak', text:words[i], voice:'en', wi:n, rep:r+1});
-        if(r < s.reps-1){ steps.push({k:'wait', ms:s.gap*1000}); }
-      }
-      if(i < count-1){ steps.push({k:'wait', ms:s.interGap*1000}); }
-    }
-    steps.push({k:'wait', ms:400});
-    return steps;
-  }
-  /* ================= 播放器 ================= */
+  /* ================= 播放器（实时参数 + 可跳跃） ================= */
   var running = false, pausedFlag = false, cancelledFlag = false;
-  var steps = [], totalWords = 0;
+  var jumpFlag = false, previewMode = false;
+  var words = [], curIdx = 0, curRep = 0;
   function getVoice(voiceType){
     applySelectedVoices();
     return voiceType==='zh' ? zhVoice : enVoice;
@@ -441,7 +464,7 @@
     return new Promise(function(resolve){
       var st = Date.now();
       (function tick(){
-        if(cancelledFlag){ resolve(); return; }
+        if(cancelledFlag || jumpFlag){ resolve(); return; }
         if(pausedFlag){ setTimeout(tick,120); return; }
         if(Date.now()-st >= ms){ resolve(); return; }
         setTimeout(tick,120);
@@ -453,40 +476,122 @@
     box.className = 'status' + (cls ? (' ' + cls) : '');
     document.getElementById('statusText').textContent = txt;
   }
-  async function run(stepsArr, wordsCount, opts){
-    opts = opts || {};
-    steps = stepsArr; totalWords = wordsCount;
-    running = true; pausedFlag = false; cancelledFlag = false;
+  function totalCount(){
+    return previewMode ? Math.min(words.length, 1) : words.length;
+  }
+  function setProgress(idx, count){
+    var slider = document.getElementById('progressSlider');
+    slider.max = Math.max(0, count - 1);
+    slider.value = Math.max(0, Math.min(idx, count - 1));
+  }
+  function highlightWord(idx){
+    document.querySelectorAll('#chips .chip').forEach(function(c){ c.classList.remove('current'); });
+    var target = document.querySelector('#chips .chip[data-i="' + idx + '"]');
+    if(target){
+      target.classList.add('current');
+      if(target.scrollIntoView){ target.scrollIntoView({block:'nearest', inline:'nearest'}); }
+    }
+    var count = totalCount();
+    document.getElementById('btnPrevWord').disabled = idx <= 0;
+    document.getElementById('btnNextWord').disabled = idx >= count - 1;
+  }
+  // 跳跃到指定单词：立即打断当前朗读，高亮与进度条联动
+  function jumpTo(idx){
+    if(!running || !words.length) return;
+    var count = totalCount();
+    if(!count) return;
+    if(idx < 0){ idx = 0; }
+    if(idx > count - 1){ idx = count - 1; }
+    curIdx = idx; curRep = 0;
+    jumpFlag = true;
+    if('speechSynthesis' in window){ window.speechSynthesis.cancel(); }
+    highlightWord(idx);
+    setProgress(idx, count);
+  }
+  async function runPlayback(list, isPreview){
+    words = list; previewMode = !!isPreview;
+    running = true; pausedFlag = false; cancelledFlag = false; jumpFlag = false;
     document.getElementById('progressBlock').style.display = 'block';
-    document.getElementById('progressFill').style.width = '0%';
-    setStatus('准备开始…', 'running');
+    document.getElementById('jumpBtns').style.display = 'flex';
     syncButtons(true);
-    for(var idx=0; idx<steps.length; idx++){
+    var count = totalCount();
+    curIdx = 0; curRep = 0;
+    setProgress(0, count);
+    highlightWord(0);
+    setStatus('准备开始…', 'running');
+
+    // 开场白（即时读取“跳过开场白”开关）
+    var s0 = getSettings();
+    if(!s0.skipIntro){
+      setStatus('正在朗读开场提示…', 'running');
+      await speak('Creative Learner，单词听写，即将开始，请做好准备，本次听写共 ' + words.length + ' 个单词。', 'zh', s0.zhRate);
+      if(cancelledFlag){ finishRun('cancelled'); return; }
+      await speak('每个单词读两遍，中间有几秒钟的间隔，请在单词前面标上序号。', 'zh', s0.zhRate);
+      if(cancelledFlag){ finishRun('cancelled'); return; }
+      await sleep(900);
+      if(cancelledFlag){ finishRun('cancelled'); return; }
+    }
+
+    while(curIdx < count){
       if(cancelledFlag){ break; }
-      var st = steps[idx];
-      if(st.k==='speak'){
-        if(st.wi){
-          var pct = Math.round((st.wi-1)/totalWords*100);
-          document.getElementById('progressFill').style.width = pct + '%';
-          setStatus('正在朗读 第 ' + st.wi + '/' + totalWords + ' 个单词' + (st.rep ? '（第 ' + st.rep + ' 遍）' : ''), 'running');
-        }else if(st.voice==='zh' && !st.wi){
-          setStatus('正在朗读开场提示…', 'running');
+      jumpFlag = false;
+      var s = getSettings();
+
+      // 朗读序号（即时开关）
+      if(s.ordinalOn){
+        setStatus('正在朗读 第 ' + (curIdx+1) + '/' + count + ' 个单词', 'running');
+        var ordinalText = (s.ordinal==='cn') ? ('第' + cnNum(curIdx+1) + '题') : String(curIdx+1);
+        await speak(ordinalText, 'zh', s.zhRate);
+        if(cancelledFlag){ break; }
+        if(jumpFlag){ continue; }
+        await sleep(350);
+        if(cancelledFlag){ break; }
+        if(jumpFlag){ continue; }
+      } else {
+        setStatus('正在朗读 第 ' + (curIdx+1) + '/' + count + ' 个单词', 'running');
+      }
+
+      // 朗读单词（每词遍数即时生效）
+      if(curRep >= getSettings().reps){ curRep = 0; }
+      while(curRep < getSettings().reps){
+        if(cancelledFlag || jumpFlag){ break; }
+        var s2 = getSettings();
+        var parts = splitMixed(words[curIdx]);
+        for(var pi=0; pi<parts.length; pi++){
+          if(cancelledFlag || jumpFlag){ break; }
+          setStatus('正在朗读 第 ' + (curIdx+1) + '/' + count + ' 个单词（第 ' + (curRep+1) + ' 遍）', 'running');
+          await speak(parts[pi].text, parts[pi].voice, parts[pi].voice==='zh' ? s2.zhRate : s2.enRate);
         }
-        await speak(st.text, st.voice, st.voice==='zh' ? opts.zhRate : opts.enRate);
-      }else{
-        await sleep(st.ms);
+        if(cancelledFlag || jumpFlag){ break; }
+        curRep++;
+        if(cancelledFlag || jumpFlag){ break; }
+        if(curRep < getSettings().reps){
+          await sleep(getSettings().gap * 1000);
+        }
+      }
+      if(cancelledFlag){ break; }
+      if(jumpFlag){ continue; }
+      curRep = 0;
+      curIdx++;
+      if(curIdx < count){
+        highlightWord(curIdx);
+        setProgress(curIdx, count);
+        await sleep(getSettings().interGap * 1000);
       }
     }
+    if(cancelledFlag){ return finishRun('cancelled'); } else { return finishRun('done'); }
+  }
+  function finishRun(res){
     running = false;
-    window.speechSynthesis.cancel();
+    if('speechSynthesis' in window){ window.speechSynthesis.cancel(); }
     syncButtons(false);
-    if(cancelledFlag){
-      document.getElementById('progressFill').style.width = '0%';
+    document.getElementById('jumpBtns').style.display = 'none';
+    if(res === 'cancelled'){
+      setProgress(0, totalCount());
       setStatus('已停止', '');
       toast('已停止', 'error');
       return 'cancelled';
     }
-    document.getElementById('progressFill').style.width = '100%';
     setStatus('完成', 'done');
     return 'done';
   }
@@ -567,20 +672,18 @@
     badge.className = 'badge' + (words.length ? '' : ' empty');
     var chips = $('chips');
     chips.innerHTML = '';
-    var shown = words.slice(0, 30);
-    shown.forEach(function(w, i){
+    // 渲染全部单词（带 data-i 索引，供朗读时高亮联动）
+    words.forEach(function(w, i){
       var c = document.createElement('span');
       c.className = 'chip';
+      c.setAttribute('data-i', i);
       c.innerHTML = '<b>' + (i+1) + '</b>' + escapeHtml(w);
+      // 朗读中点击词条可直接跳跃到该单词
+      c.addEventListener('click', function(){
+        if(running){ jumpTo(i); }
+      });
       chips.appendChild(c);
     });
-    if(words.length > 30){
-      var more = document.createElement('span');
-      more.className = 'chip';
-      more.style.color = 'var(--muted)';
-      more.textContent = '… 等共 ' + words.length + ' 个';
-      chips.appendChild(more);
-    }
   }
   function escapeHtml(s){ return s.replace(/[&<>"']/g, function(m){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]; }); }
   input.addEventListener('input', renderPreview);
@@ -592,15 +695,13 @@
   }
   // 在线播放
   $('btnPlay').addEventListener('click', function(){
-    var words = getWords(); if(!words) return;
-    var s = getSettings();
-    run(buildSteps(words, s, false), words.length, {zhRate:s.zhRate, enRate:s.enRate});
+    var ws = getWords(); if(!ws) return;
+    runPlayback(ws, false);
   });
   // 试听
   $('btnPreview').addEventListener('click', function(){
-    var words = getWords(); if(!words) return;
-    var s = getSettings();
-    run(buildSteps(words, s, true), Math.min(words.length,1), {zhRate:s.zhRate, enRate:s.enRate});
+    var ws = getWords(); if(!ws) return;
+    runPlayback(ws, true);
   });
   // 暂停/继续
   $('btnPause').addEventListener('click', function(){
@@ -621,6 +722,13 @@
     pausedFlag = false;
     if('speechSynthesis' in window){ window.speechSynthesis.cancel(); }
   });
+  // 跳跃：上一个 / 下一个（右下角小按钮）
+  $('btnPrevWord').addEventListener('click', function(){ if(running){ jumpTo(curIdx - 1); } });
+  $('btnNextWord').addEventListener('click', function(){ if(running){ jumpTo(curIdx + 1); } });
+  // 进度条拖动跳跃，联动高亮
+  $('progressSlider').addEventListener('input', function(){
+    if(running){ jumpTo(parseInt(this.value, 10) || 0); }
+  });
   // 下载音频
   $('btnRecord').addEventListener('click', function(){
     var words = getWords(); if(!words) return;
@@ -636,8 +744,7 @@
     startRecorder().then(function(){
       recorder.start();
       setTimeout(function(){
-        var stepsArr = buildSteps(words, s, false);
-        run(stepsArr, words.length, {zhRate:s.zhRate, enRate:s.enRate}).then(function(res){
+        runPlayback(words, false).then(function(res){
           if(res==='cancelled'){ stopRecorder().then(function(blob){ if(blob){ blob=null; } cancelRecorder(); }); return; }
           stopRecorder().then(function(blob){
             if(!blob){ toast('录音未生成，请重试', 'error'); return; }
