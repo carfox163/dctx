@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>单词听写音频生成器 · Creative Learner</title>
-<meta name="description" content="在线生成英文单词听写音频：粘贴单词列表，一键朗读每个单词两遍并报序号，可在线播放或下载，无需安装、无需 API Key，可部署到 GitHub 通过 Netlify 访问。">
+<title>单词/短语/句子听写-跟读工具 · Creative Learner</title>
+<meta name="description" content="在线生成英文单词/短语/句子听写音频：粘贴列表，一键朗读每项两遍并报序号，可在线播放或下载，无需安装、无需 API Key，可部署到 GitHub 通过 Netlify 访问。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230E6B57'/%3E%3Ctext x='32' y='42' font-family='Arial' font-size='30' font-weight='700' fill='%23FFFFFF' text-anchor='middle'%3ECL%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://miaoda.feishu.cn" crossorigin>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap">
@@ -104,11 +104,6 @@
   .status.running .dot{background:var(--accent);animation:blink 1s infinite}
   .status.done .dot{background:var(--primary)}
   @keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
-  /* 跳跃按钮（右下角） */
-  .jump-btns{position:fixed;right:22px;bottom:52px;display:flex;gap:8px;z-index:50}
-  .jump-btn{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}
-  .jump-btn:hover{border-color:var(--primary);color:var(--primary-deep)}
-  .jump-btn:disabled{opacity:.4;cursor:not-allowed}
   /* ===== 提示 ===== */
   .toast-wrap{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
   .toast{background:var(--ink);color:#fff;padding:11px 18px;border-radius:12px;font-size:13.5px;box-shadow:0 8px 24px rgba(0,0,0,.2);max-width:90vw;opacity:0;transform:translateY(8px);transition:opacity .25s,transform .25s}
@@ -146,17 +141,17 @@
     <div class="deploy-note"><a href="https://github.com/carfox163/dctx"  target="_blank">Github Powered By CreativeLearner  v1.1 </a> </div>
   </div>
   <div class="hero">
-    <h1>单词听写音频生成器</h1>
-    <p>把要听写的单词列表粘贴进来，一键生成"每个单词朗读两遍、自动报序号、留有书写间隔"的标准听写音频。可在线播放，也可下载保存，完全在浏览器本地完成，不上传任何数据。</p>
+    <h1>单词/短语/句子听写-跟读工具</h1>
+    <p>把要听写的单词/短语/句子列表粘贴进来，一键生成"每个条目朗读两遍、自动报序号、留有书写间隔"的标准听写音频。可在线播放，也可下载保存，完全在浏览器本地完成，不上传任何数据。</p>
   </div>
   <!-- ===== 步骤1：输入单词 ===== -->
   <section class="card">
-    <div class="card-title"><span class="step-num">1</span>输入单词列表</div>
-    <div class="hint">粘贴格式仅限：一行一个单词 / 短语（兼容"单词：释义"格式）。程序会自动解析并去除重复项。</div>
+    <div class="card-title"><span class="step-num">1</span>输入单词/短语/句子列表</div>
+    <div class="hint">粘贴格式仅限：一行一个单词/短语/句子（兼容"单词：释义"格式）。程序会自动解析并去除重复项。</div>
     <textarea id="wordsInput" placeholder="apple&#10;go to school：去上学&#10;1. happy&#10;banana"></textarea>
     <div class="countline">
       <div>
-        <span id="countBadge" class="badge empty">已识别 <span id="countNum">0</span> 个单词</span>
+        <span id="countBadge" class="badge empty">已识别 <span id="countNum">0</span> 个单词/短语/句子</span>
       </div>
     </div>
     <div class="chips" id="chips"></div>
@@ -168,14 +163,14 @@
       <div class="field">
         <label>两遍之间的间隔 <span class="sub">（秒）</span></label>
         <div class="range-row">
-          <input type="range" id="gapRange" min="0.5" max="10" step="0.5" value="6">
+          <input type="range" id="gapRange" min="0.2" max="10" step="0.5" value="6">
           <span class="range-val" id="gapVal">6s</span>
         </div>
       </div>
       <div class="field">
-        <label>每个单词之间的间隔 <span class="sub">（秒）</span></label>
+        <label>每个单词/短语/句子之间的间隔 <span class="sub">（秒）</span></label>
         <div class="range-row">
-          <input type="range" id="interGapRange" min="0.5" max="10" step="0.5" value="6">
+          <input type="range" id="interGapRange" min="0.2" max="10" step="0.5" value="6">
           <span class="range-val" id="interGapVal">6s</span>
         </div>
       </div>
@@ -185,11 +180,11 @@
         <label>每词朗读遍数</label>
         <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
           <input type="number" id="repsInput" min="1" max="3" value="2" style="width:25%">
-          <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#3d4853;cursor:pointer;white-space:nowrap" title="勾选后跳过开场白，直接朗读单词">
+          <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#3d4853;cursor:pointer;white-space:nowrap" title="勾选后跳过开场白，直接朗读单词/短语/句子">
             <input type="checkbox" id="skipIntroCheck" style="width:16px;height:16px;accent-color:var(--primary)">
             跳过开场白
           </label>
-          <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#3d4853;cursor:pointer;white-space:nowrap" title="朗读每个单词前的序号">
+          <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#3d4853;cursor:pointer;white-space:nowrap" title="朗读每个单词/短语/句子前的序号">
             <input type="checkbox" id="ordinalOnCheck" checked style="width:16px;height:16px;accent-color:var(--primary)">
             朗读序号
           </label>
@@ -217,7 +212,7 @@
         <select id="voiceZh"></select>
       </div>
       <div class="field">
-        <label>英文音色（朗读单词）</label>
+        <label>英文音色（朗读单词/短语/句子）</label>
         <select id="voiceEn"></select>
       </div>
       <div class="field">
@@ -245,24 +240,18 @@
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z" /></svg>
         暂停
       </button>
-      <button class="btn btn-ghost" id="btnPreview" type="button">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6l9 6-9 6z" /></svg>
-        试听（前1个单词）
-      </button>
+      <button class="btn btn-ghost" id="btnPrevWord" type="button" disabled>← 上一个</button>
+      <button class="btn btn-ghost" id="btnNextWord" type="button" disabled>下一个 →</button>
       <button class="btn btn-danger" id="btnStop" type="button" disabled>
         <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="1" /></svg>
         停止
       </button>
     </div>
     <div class="progress-block" id="progressBlock" style="display:none">
-      <input type="range" id="progressSlider" class="progress-slider" min="0" max="0" value="0" step="1" title="拖动跳跃到指定单词">
+      <input type="range" id="progressSlider" class="progress-slider" min="0" max="0" value="0" step="1" title="拖动跳跃到指定单词/短语/句子">
       <div class="status" id="status"><span class="dot"></span><span id="statusText">准备中…</span></div>
     </div>
-    <div class="jump-btns" id="jumpBtns" style="display:none">
-      <button type="button" id="btnPrevWord" class="jump-btn">← 上一个</button>
-      <button type="button" id="btnNextWord" class="jump-btn">下一个 →</button>
-    </div>
-    <div class="hint" style="margin-top:16px">目前下载功能正在开发调试中仅支持内录生成音频。播放与试听无需任何授权，立即生效。</div>
+    <div class="hint" style="margin-top:16px">目前下载功能正在开发调试中仅支持内录生成音频。播放无需任何授权，立即生效。</div>
   </section>
   <div class="footer">
     <p><b>CreativeLearner说明：① 朗读使用浏览器自带的语音合成（Web Speech API），在线播放即点即用；② 下载音频依赖"录音本机/标签页声音"能力，推荐在电脑Edge浏览器上操作（手机浏览器一般不支持）；③ 目前下载功能正在开发调试中，将在近期下个版本升级。下载后文件为WebM/Opus格式，可被主流播放器及剪辑软件打开。 <br>                    
@@ -409,16 +398,29 @@
     var enRe = /[a-zA-Z]/;
     for(var i=0;i<text.length;i++){
       var ch = text.charAt(i);
-      var t = zhRe.test(ch) ? 'zh' : (enRe.test(ch) ? 'en' : ((cur === 'en' && /['\-]/.test(ch)) ? 'en' : null));
+      var t;
+      if(zhRe.test(ch)){
+        t = 'zh';
+      }else if(enRe.test(ch)){
+        t = 'en';
+      }else if(ch === ' ' || ch === '\u3000'){
+        // 空格跟随当前语种段，保证短语/句子（如 go to school）作为整体朗读
+        t = (cur !== null) ? cur : null;
+      }else if(cur === 'en' && /['\-]/.test(ch)){
+        // 撇号与连字符视为英文单词的一部分（don't / apple-pie）
+        t = 'en';
+      }else{
+        t = null; // 其他标点作为段落边界
+      }
       if(t !== null && t === cur){
         buf += ch;
       }else{
-        if(cur !== null){ parts.push({text: buf, voice: cur}); }
+        if(cur !== null){ parts.push({text: buf.trim(), voice: cur}); }
         buf = (t !== null) ? ch : '';
         cur = t;
       }
     }
-    if(cur !== null){ parts.push({text: buf, voice: cur}); }
+    if(cur !== null){ parts.push({text: buf.trim(), voice: cur}); }
     if(!parts.length){ parts.push({text: text, voice: 'en'}); } // 无中英文（如纯数字）按英文音色朗读
     return parts;
   }
@@ -512,7 +514,6 @@
     words = list; previewMode = !!isPreview;
     running = true; pausedFlag = false; cancelledFlag = false; jumpFlag = false;
     document.getElementById('progressBlock').style.display = 'block';
-    document.getElementById('jumpBtns').style.display = 'flex';
     syncButtons(true);
     var count = totalCount();
     curIdx = 0; curRep = 0;
@@ -524,9 +525,9 @@
     var s0 = getSettings();
     if(!s0.skipIntro){
       setStatus('正在朗读开场提示…', 'running');
-      await speak('Creative Learner，单词听写，即将开始，请做好准备，本次听写共 ' + words.length + ' 个单词。', 'zh', s0.zhRate);
+      await speak('Creative Learner，听写即将开始，请做好准备，本次听写共 ' + words.length + ' 个单词、短语或句子。', 'zh', s0.zhRate);
       if(cancelledFlag){ finishRun('cancelled'); return; }
-      await speak('每个单词读两遍，中间有几秒钟的间隔，请在单词前面标上序号。', 'zh', s0.zhRate);
+      await speak('每个单词、短语或句子读两遍，中间有几秒钟的间隔，请在每一项前面标上序号。', 'zh', s0.zhRate);
       if(cancelledFlag){ finishRun('cancelled'); return; }
       await sleep(900);
       if(cancelledFlag){ finishRun('cancelled'); return; }
@@ -539,7 +540,7 @@
 
       // 朗读序号（即时开关）
       if(s.ordinalOn){
-        setStatus('正在朗读 第 ' + (curIdx+1) + '/' + count + ' 个单词', 'running');
+        setStatus('正在朗读 第 ' + (curIdx+1) + '/' + count + ' 个单词/短语/句子', 'running');
         var ordinalText = (s.ordinal==='cn') ? ('第' + cnNum(curIdx+1) + '题') : String(curIdx+1);
         await speak(ordinalText, 'zh', s.zhRate);
         if(cancelledFlag){ break; }
@@ -548,7 +549,7 @@
         if(cancelledFlag){ break; }
         if(jumpFlag){ continue; }
       } else {
-        setStatus('正在朗读 第 ' + (curIdx+1) + '/' + count + ' 个单词', 'running');
+        setStatus('正在朗读 第 ' + (curIdx+1) + '/' + count + ' 个单词/短语/句子', 'running');
       }
 
       // 朗读单词（每词遍数即时生效）
@@ -559,7 +560,7 @@
         var parts = splitMixed(words[curIdx]);
         for(var pi=0; pi<parts.length; pi++){
           if(cancelledFlag || jumpFlag){ break; }
-          setStatus('正在朗读 第 ' + (curIdx+1) + '/' + count + ' 个单词（第 ' + (curRep+1) + ' 遍）', 'running');
+          setStatus('正在朗读 第 ' + (curIdx+1) + '/' + count + ' 个单词/短语/句子（第 ' + (curRep+1) + ' 遍）', 'running');
           await speak(parts[pi].text, parts[pi].voice, parts[pi].voice==='zh' ? s2.zhRate : s2.enRate);
         }
         if(cancelledFlag || jumpFlag){ break; }
@@ -585,7 +586,8 @@
     running = false;
     if('speechSynthesis' in window){ window.speechSynthesis.cancel(); }
     syncButtons(false);
-    document.getElementById('jumpBtns').style.display = 'none';
+    document.getElementById('btnPrevWord').disabled = true;
+    document.getElementById('btnNextWord').disabled = true;
     if(res === 'cancelled'){
       setProgress(0, totalCount());
       setStatus('已停止', '');
@@ -598,7 +600,6 @@
   function syncButtons(playing){
     document.getElementById('btnPlay').disabled = playing;
     document.getElementById('btnRecord').disabled = playing;
-    document.getElementById('btnPreview').disabled = playing;
     document.getElementById('btnPause').disabled = !playing;
     document.getElementById('btnStop').disabled = !playing;
     var pauseBtn = document.getElementById('btnPause');
@@ -690,18 +691,13 @@
   renderPreview();
   function getWords(){
     var words = parseWords(input.value);
-    if(!words.length){ toast('请先粘贴或输入至少一个单词', 'error'); return null; }
+    if(!words.length){ toast('请先粘贴或输入至少一个单词/短语/句子', 'error'); return null; }
     return words;
   }
   // 在线播放
   $('btnPlay').addEventListener('click', function(){
     var ws = getWords(); if(!ws) return;
     runPlayback(ws, false);
-  });
-  // 试听
-  $('btnPreview').addEventListener('click', function(){
-    var ws = getWords(); if(!ws) return;
-    runPlayback(ws, true);
   });
   // 暂停/继续
   $('btnPause').addEventListener('click', function(){
@@ -754,7 +750,7 @@
             a.download = '单词听写音频_' + words.length + '词.webm';
             document.body.appendChild(a); a.click(); a.remove();
             setTimeout(function(){ URL.revokeObjectURL(url); }, 3000);
-            toast('音频已下载（' + words.length + ' 个单词）', 'ok');
+            toast('音频已下载（' + words.length + ' 个单词/短语/句子）', 'ok');
           });
         });
       }, 600);
