@@ -96,6 +96,11 @@
   .btn-danger{background:var(--danger-soft);color:var(--danger);border:1.5px solid var(--danger)}
   .btn:disabled{opacity:.45;cursor:not-allowed}
   .btn .ic-on{display:none}
+  .btn .ic-pause{display:none}
+  .btn.playing .ic-play{display:none}
+  .btn.playing .ic-pause{display:inline-block}
+  .btn.paused .ic-pause{display:none}
+  .btn.paused .ic-play{display:inline-block}
   /* 进度 */
   .progress-block{margin-top:20px}
   .progress-slider{width:100%;accent-color:var(--primary);margin-bottom:4px;cursor:pointer}
@@ -153,6 +158,7 @@
       <div>
         <span id="countBadge" class="badge empty">已识别 <span id="countNum">0</span> 个单词/短语/句子</span>
       </div>
+      <button id="btnClear" type="button" title="清空输入与识别内容，设置与播放恢复默认" style="cursor:pointer;border:none;background:transparent;padding:2px 6px;font-size:11.5px;font-weight:400;color:var(--muted)">清空</button>
     </div>
     <div class="chips" id="chips"></div>
   </section>
@@ -178,25 +184,7 @@
     <div class="grid3" style="margin-top:14px">
       <div class="field">
         <label>每词朗读遍数</label>
-        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-          <input type="number" id="repsInput" min="1" max="3" value="2" style="width:25%">
-          <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#3d4853;cursor:pointer;white-space:nowrap" title="勾选后跳过开场白，直接朗读单词/短语/句子">
-            <input type="checkbox" id="skipIntroCheck" style="width:16px;height:16px;accent-color:var(--primary)">
-            跳过开场白
-          </label>
-          <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#3d4853;cursor:pointer;white-space:nowrap" title="朗读每个单词/短语/句子前的序号">
-            <input type="checkbox" id="ordinalOnCheck" checked style="width:16px;height:16px;accent-color:var(--primary)">
-            朗读序号
-          </label>
-        </div>
-      </div>
-      <div class="field">
-        <label>序号朗读方式</label>
-        <!-- 修改默认active为阿拉伯数字 num -->
-        <div class="seg" id="ordinalSeg">
-          <button data-mode="cn" type="button">第1题</button>
-          <button data-mode="num" class="active" type="button">仅数字</button>
-        </div>
+        <input type="number" id="repsInput" min="1" max="3" value="2" style="width:25%">
       </div>
       <div class="field">
         <label>中文朗读语速</label>
@@ -204,16 +192,6 @@
           <input type="range" id="zhRateRange" min="0.6" max="1.4" step="0.05" value="1">
           <span class="range-val" id="zhRateVal">1.0×</span>
         </div>
-      </div>
-    </div>
-    <div class="grid3" style="margin-top:14px">
-      <div class="field">
-        <label>中文音色（序号 / 注意事项）</label>
-        <select id="voiceZh"></select>
-      </div>
-      <div class="field">
-        <label>英文音色（朗读单词/短语/句子）</label>
-        <select id="voiceEn"></select>
       </div>
       <div class="field">
         <label>英文朗读语速</label>
@@ -223,22 +201,53 @@
         </div>
       </div>
     </div>
+    <div class="grid3" style="margin-top:14px">
+      <div class="field">
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#3d4853;cursor:pointer;white-space:nowrap" title="勾选后跳过开场白，直接朗读单词/短语/句子">
+          <input type="checkbox" id="skipIntroCheck" style="width:16px;height:16px;accent-color:var(--primary)">
+          跳过开场白
+        </label>
+      </div>
+      <div class="field">
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#3d4853;cursor:pointer;white-space:nowrap" title="朗读每个单词/短语/句子前的序号">
+          <input type="checkbox" id="ordinalOnCheck" checked style="width:16px;height:16px;accent-color:var(--primary)">
+          朗读序号
+        </label>
+      </div>
+      <div class="field">
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#3d4853;cursor:pointer;white-space:nowrap" title="开启后：两遍之间与每个单词/短语/句子之间的间隔取最小值0.2秒，并自动跳过开场白、不朗读序号">
+          <input type="checkbox" id="followModeCheck" style="width:16px;height:16px;accent-color:var(--primary)">
+          跟读模式
+        </label>
+      </div>
+    </div>
+    <div class="grid3" style="margin-top:14px">
+      <div class="field">
+        <label>序号朗读方式</label>
+        <!-- 修改默认active为阿拉伯数字 num -->
+        <div class="seg" id="ordinalSeg" style="width:50%">
+          <button data-mode="cn" type="button">第1题</button>
+          <button data-mode="num" class="active" type="button">仅数字</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>中文音色（序号 / 注意事项）</label>
+        <select id="voiceZh"></select>
+      </div>
+      <div class="field">
+        <label>英文音色（朗读单词/短语/句子）</label>
+        <select id="voiceEn"></select>
+      </div>
+    </div>
   </section>
   <!-- ===== 步骤3：生成与播放 ===== -->
   <section class="card">
     <div class="card-title"><span class="step-num">3</span>生成、播放与下载</div>
     <div class="actions">
       <button class="btn btn-primary" id="btnPlay" type="button">
-        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
-        在线播放
-      </button>
-      <button class="btn btn-accent" id="btnRecord" type="button">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none" /></svg>
-        下载音频
-      </button>
-      <button class="btn btn-ghost" id="btnPause" type="button" disabled>
-        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z" /></svg>
-        暂停
+        <svg class="ic-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+        <svg class="ic-pause" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z" /></svg>
+        <span id="playLabel">在线播放</span>
       </button>
       <button class="btn btn-ghost" id="btnPrevWord" type="button" disabled>← 上一个</button>
       <button class="btn btn-ghost" id="btnNextWord" type="button" disabled>下一个 →</button>
@@ -246,37 +255,24 @@
         <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="1" /></svg>
         停止
       </button>
+      <button class="btn btn-accent" id="btnRecord" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none" /></svg>
+        下载音频
+      </button>
     </div>
     <div class="progress-block" id="progressBlock" style="display:none">
       <input type="range" id="progressSlider" class="progress-slider" min="0" max="0" value="0" step="1" title="拖动跳跃到指定单词/短语/句子">
       <div class="status" id="status"><span class="dot"></span><span id="statusText">准备中…</span></div>
     </div>
-    <div class="hint" style="margin-top:16px">目前下载功能正在开发调试中仅支持内录生成音频。播放无需任何授权，立即生效。</div>
+    <div class="hint" style="margin-top:16px">下载音频由微软 Edge 在线语音在浏览器内后台合成（中文 Xiaoxiao / 英文男声），无需录音、无需登录，一键直出 WAV 文件。播放使用浏览器本地语音，即点即用。</div>
   </section>
   <div class="footer">
-    <p><b>CreativeLearner说明：① 朗读使用浏览器自带的语音合成（Web Speech API），在线播放即点即用；② 下载音频依赖"录音本机/标签页声音"能力，推荐在电脑Edge浏览器上操作（手机浏览器一般不支持）；③ 目前下载功能正在开发调试中，将在近期下个版本升级。下载后文件为WebM/Opus格式，可被主流播放器及剪辑软件打开。 <br>                    
+    <p><b>CreativeLearner说明：① 在线播放使用浏览器自带的语音合成（Web Speech API），即点即用；② 下载音频由微软 Edge 在线语音在浏览器内后台合成（中文 Xiaoxiao / 英文男声），无需录音、无需登录，一键生成 WAV 文件，可在主流播放器与剪辑软件中打开；③ 合成过程需联网访问微软语音服务，如遇失败请检查网络后重试，或在播放页直接试听效果。 <br>                    
 <b><a href="https://github.com/carfox163/dctx" target="_blank" >Github Powered By CreativeLearner v1.1</a>&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
 	<a href="https://creativelearner.lanzouy.com/b0hd1d0af" target="_blank" > 单词表下载&gt; </a>密码 clearn   &nbsp;&nbsp; &nbsp;&nbsp;&nbsp;<a href="https://creativelearners.netlify.app/" target="_blank" > 👉去挑战 </a></p> 
   </div>
 </div>
 <div class="toast-wrap" id="toastWrap"></div>
-<!-- ===== 下载说明弹层 ===== -->
-<div class="overlay" id="recordOverlay">
-  <div class="modal">
-    <h3>下载听写音频</h3>
-    <ol>
-      <li>点击下方"开始录音并生成"，浏览器会弹出系统分享面板。</li>
-      <li>在面板中选择<strong>当前正在使用的这个标签页</strong>。</li>
-      <li>务必勾选左下角的 <strong>"分享标签页音频"</strong>（或"同时分享标签页音频"）。</li>
-      <li>确认后自动开始朗读；整段听完即自动保存音频文件。</li>
-    </ol>
-    <div class="note">未勾选"分享标签页音频"时录到的会是静音。若分享面板不支持选择标签页，请改用桌面版 Edge 浏览器重试。</div>
-    <div class="modal-actions">
-      <button class="btn btn-ghost" id="btnCancelRecord" type="button">取消</button>
-      <button class="btn btn-accent" id="btnConfirmRecord" type="button">开始录音并生成</button>
-    </div>
-  </div>
-</div>
 <script>
 (function(){
   "use strict";
@@ -430,7 +426,7 @@
     var seg = document.getElementById('ordinalSeg');
     var act = seg.querySelector('button.active');
     if(act){ ord = act.getAttribute('data-mode'); }
-    return {
+    var s = {
       gap: parseFloat(document.getElementById('gapRange').value),
       interGap: parseFloat(document.getElementById('interGapRange').value),
       reps: Math.min(3, Math.max(1, parseInt(document.getElementById('repsInput').value,10)||2)),
@@ -440,9 +436,14 @@
       skipIntro: document.getElementById('skipIntroCheck').checked,
       ordinalOn: document.getElementById('ordinalOnCheck').checked
     };
+    // 跟读模式：间隔取最小值0.2s、跳过开场白、不朗读序号
+    if(document.getElementById('followModeCheck').checked){
+      s.gap = 0.2; s.interGap = 0.2; s.skipIntro = true; s.ordinalOn = false;
+    }
+    return s;
   }
   /* ================= 播放器（实时参数 + 可跳跃） ================= */
-  var running = false, pausedFlag = false, cancelledFlag = false;
+  var running = false, pausedFlag = false, cancelledFlag = false, clearPending = false;
   var jumpFlag = false, previewMode = false;
   var words = [], curIdx = 0, curRep = 0;
   function getVoice(voiceType){
@@ -589,6 +590,7 @@
     document.getElementById('btnPrevWord').disabled = true;
     document.getElementById('btnNextWord').disabled = true;
     if(res === 'cancelled'){
+      if(clearPending){ clearPending = false; return 'cancelled'; } // 由“清空”统一复位，不覆盖状态
       setProgress(0, totalCount());
       setStatus('已停止', '');
       toast('已停止', 'error');
@@ -598,51 +600,380 @@
     return 'done';
   }
   function syncButtons(playing){
-    document.getElementById('btnPlay').disabled = playing;
+    var pb = document.getElementById('btnPlay');
+    pb.classList.toggle('playing', playing);
+    pb.classList.toggle('paused', playing && pausedFlag);
+    pb.disabled = false; // 播放/暂停合二为一：播放中仍可点击（暂停/继续）
     document.getElementById('btnRecord').disabled = playing;
-    document.getElementById('btnPause').disabled = !playing;
     document.getElementById('btnStop').disabled = !playing;
-    var pauseBtn = document.getElementById('btnPause');
-    pauseBtn.textContent = pausedFlag ? '继续' : '暂停';
+    document.getElementById('playLabel').textContent = pausedFlag ? '继续' : (playing ? '暂停' : '在线播放');
   }
-  /* ================= 录音（下载） ================= */
-  var recorder = null, recStream = null, recChunks = [];
-  function supportedMime(){
-    if(MediaRecorder && MediaRecorder.isTypeSupported('audio/webm')){ return 'audio/webm'; }
-    if(MediaRecorder && MediaRecorder.isTypeSupported('audio/ogg')){ return 'audio/ogg'; }
-    return '';
-  }
-  async function startRecorder(){
-    if(!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia){
-      throw new Error('当前浏览器不支持录音下载，请使用桌面版Edge浏览器。');
+  /* ================= 后台合成下载（微软 Edge TTS，无需录音） ================= */
+  // —— Sec-MS-GEC v2 令牌（移植自 edge-tts/drm.py，BigInt 精确实现）——
+  var _U32 = 0xFFFFFFFFn;
+  function _M(v){ return v & _U32; }
+  var _I  = [0x6A09E667n,0xBB67AE85n,0x3C6EF372n,0xA54FF53An,0x510E527Fn,0x9B05688Cn,0x1F83D9ABn,0x5BE0CD19n];
+  var _ST = [0xFD9FBEA2n,0x91243CE7n,0xBE499094n,0xCD2E1E0An,0x6C006F49n,0x04BD35ABn,0xFEB0A7E4n,0x03EFFBD2n];
+  var _SC = [0xEB24BF9En,0x1558691Fn,0xA0C09EE2n,0x0CFA32BAn,0xA622EE8Cn,0xD1DD9491n,0xC0DD25A0n,0xF9E70AB6n,0xF0C31573n,0x7058CE4En,0x7188E606n,0x00E5AB33n,0xD258B060n,0x72766564n];
+  var _RC = [0x428A2F98n,0x71374491n,0xB5C0FBCFn,0xE9B5DBA5n,0x3956C25Bn,0x59F111F1n,0x923F82A4n,0xAB1C5ED5n,0xD807AA98n,0x12835B01n,0x243185BEn,0x550C7DC3n,0x72BE5D74n,0x80DEB1FEn,0x9BDC06A7n,0xC19BF174n,0xE49B69C1n,0xEFBE4786n,0x0FC19DC6n,0x240CA1CCn,0x2DE92C6Fn,0x4A7484AAn,0x5CB0A9DCn,0x76F988DAn,0x983E5152n,0xA831C66Dn,0xB00327C8n,0xBF597FC7n,0xC6E00BF3n,0xD5A79147n,0x06CA6351n,0x14292967n,0x27B70A85n,0x2E1B2138n,0x4D2C6DFCn,0x53380D13n,0x650A7354n,0x766A0ABBn,0x81C2C92En,0x92722C85n,0xA2BFE8A1n,0xA81A664Bn,0xC24B8B70n,0xC76C51A3n,0xD192E819n,0xD6990624n,0xF40E3585n,0x106AA070n,0x19A4C116n,0x1E376C08n,0x2748774Cn,0x34B0BCB5n,0x391C0CB3n,0x4ED8AA4An,0x5B9CCA4Fn,0x682E6FF3n,0x748F82EEn,0x78A5636Fn,0x84C87814n,0x8CC70208n,0x90BEFFFAn,0xA4506CEBn,0xBEF9A3F7n,0xC67178F2n];
+  var _ADJ = 0xC9DC06A7n;
+  var _BRC = _RC.slice(0,14).concat([_ADJ], _RC.slice(15));
+  var _SG0A = 0x059C0B80n, _SG1A = 0x000B92C0n;
+  var _C64 = [[0xE82E91B1n,0xB32700D0n],[0x44DE24C6n,0x88DFF51Dn],[0x3BEB65BCn,0x29514038n],[0xC89C5933n,0xB328CBDFn],[0x8D1EC211n,0xD405B4D5n],[0x314EF5D5n,0x26E55F3Cn],[0xE92491B1n,0x607801C6n],[0xF0A5B9D5n,0x82B2C1FBn],[0x06064CF3n,0xFA51A3DAn],[0xDA79FA60n,0x207CC464n],[0xBED20560n,0x3C3C74F3n],[0x89F9C9F8n,0xD2D14B61n],[0x35FA38C6n,0xBB04A2C1n],[0xCB49E3C6n,0xC5626167n]];
+  var _C64F = 0x82893933n, _C64A0 = 0xF2F90B1An, _C64A1 = 0x0B1A0000n;
+  var _CMA = 0xEF0569FBn, _CMB = 0xC31713DBn;
+  function _rol16(v){ return _M((v << 16n) | (v >> 16n)); }
+  function _sg0(v){ return _M((v >> 7n) ^ (v << 25n) ^ (v >> 18n) ^ (v << 14n) ^ (v >> 3n)); }
+  function _sg1(v){ return _M((v >> 17n) ^ (v << 15n) ^ (v >> 19n) ^ (v << 13n) ^ (v >> 10n)); }
+  function _rounds(state, words, firstRound){
+    var a=state[0],b=state[1],c=state[2],d=state[3],e=state[4],f=state[5],g=state[6],h=state[7];
+    var constants = firstRound === 14 ? _BRC : _RC;
+    for(var idx=firstRound; idx<64; idx++){
+      var S1 = _M((e*0x100000001n >> 6n) ^ (e*0x100000001n >> 11n) ^ (e*0x100000001n >> 25n));
+      var t1 = _M(h + S1 + (g ^ (e & (f ^ g))) + constants[idx] + words[idx]);
+      var S0 = _M((a*0x100000001n >> 2n) ^ (a*0x100000001n >> 13n) ^ (a*0x100000001n >> 22n));
+      var t2 = _M(S0 + ((a & b) | (c & (a | b))));
+      var na = _M(t1 + t2), ne = _M(d + t1);
+      h=g; g=f; f=e; e=ne; d=c; c=b; b=a; a=na;
     }
-    recStream = await navigator.mediaDevices.getDisplayMedia({ video:true, audio:true });
-    var at = recStream.getAudioTracks();
-    if(!at.length){
-      recStream.getTracks().forEach(function(t){ t.stop(); });
-      throw new Error('未捕获到音频：请在分享面板中勾选"分享标签页音频"。');
-    }
-    var mime = supportedMime();
-    recChunks = [];
-    recorder = new MediaRecorder(recStream, mime ? {mimeType:mime} : undefined);
-    recorder.ondataavailable = function(e){ if(e.data && e.data.size){ recChunks.push(e.data); } };
+    return [a,b,c,d,e,f,g,h];
   }
-  function stopRecorder(){
-    return new Promise(function(resolve){
-      if(!recorder){ resolve(null); return; }
-      recorder.onstop = function(){
-        var blob = new Blob(recChunks, {type: recorder.mimeType || 'audio/webm'});
-        var tracks = recStream ? recStream.getTracks() : [];
-        tracks.forEach(function(t){ t.stop(); });
-        recorder = null; recStream = null;
-        resolve(blob);
+  function _expand(words, firstWord){
+    for(var idx=firstWord; idx<64; idx++){
+      var x=words[idx-2], y=words[idx-15];
+      words.push(_M(_sg1(x) + words[idx-7] + _sg0(y) + words[idx-16]));
+    }
+  }
+  function _shaInit(data){
+    var words = [0n,0n,0n,0n,0n,0n,0n,0n,0n,0n,0n,0n,0n,0n];
+    words[14] = BigInt((data[0]<<16)|(data[1]<<8)|data[2]);
+    words[15] = BigInt(((data[3]<<24)|(data[4]<<16)|(data[5]<<8)|data[6])>>>0);
+    for(var idx=16; idx<30; idx++){
+      var v = _SC[idx-16];
+      if(idx-2>=14){ v += idx===16 ? _M(_sg1(words[idx-2]) ^ _SG1A) : _sg1(words[idx-2]); }
+      if(idx-7>=14){ v += words[idx-7]; }
+      if(idx-15>=14){ v += idx===29 ? _M(_sg0(words[idx-15]) ^ _SG0A) : _sg0(words[idx-15]); }
+      words.push(_M(v));
+    }
+    words.push(_M(_sg1(words[28]) + words[23] + _sg0(words[15]) + words[14] + _ADJ - _RC[14]));
+    _expand(words, 31);
+    var working = _rounds(_ST, words, 14);
+    return _I.map(function(x,i){ return _M(x + working[i]); });
+  }
+  function _shaDigest(data){
+    var length = 57 + data.length;
+    var padded = [];
+    for(var i=7;i<data.length;i++){ padded.push(data[i]); }
+    padded.push(0x80);
+    var padLen = ((55 - length) % 64 + 64) % 64;
+    for(i=0;i<padLen;i++){ padded.push(0); }
+    var bits = BigInt(length * 8);
+    for(i=7;i>=0;i--){ padded.push(Number((bits >> BigInt(i*8)) & 0xFFn)); }
+    var state = _shaInit(data);
+    for(var off=0; off<padded.length; off+=64){
+      var words = [];
+      for(i=0;i<16;i++){
+        var b = off + i*4;
+        words.push(BigInt(((padded[b]<<24)|(padded[b+1]<<16)|(padded[b+2]<<8)|padded[b+3])>>>0));
+      }
+      _expand(words, 16);
+      var working = _rounds(state, words, 0);
+      state = state.map(function(x,i){ return _M(x + working[i]); });
+    }
+    var out = [];
+    for(i=0;i<state.length;i++){
+      out.push(Number((state[i] >> 24n) & 0xFFn), Number((state[i] >> 16n) & 0xFFn), Number((state[i] >> 8n) & 0xFFn), Number(state[i] & 0xFFn));
+    }
+    return new Uint8Array(out);
+  }
+  function _le4(data){
+    var padded = [];
+    for(var i=0;i<data.length;i++){ padded.push(data[i]); }
+    while(padded.length % 4){ padded.push(0); }
+    var words = [];
+    for(i=0;i<padded.length;i+=4){
+      words.push(BigInt((padded[i] | (padded[i+1]<<8) | (padded[i+2]<<16) | (padded[i+3]<<24))>>>0));
+    }
+    if(words.length % 2){ words.push(0n); }
+    return words;
+  }
+  function _cs64(data, digest){
+    var keyA = _M(BigInt((digest[0]|(digest[1]<<8)|(digest[2]<<16)|(digest[3]<<24))>>>0) | 1n);
+    var keyB = _M(BigInt((digest[4]|(digest[5]<<8)|(digest[6]<<16)|(digest[7]<<24))>>>0) | 1n);
+    var factors = [_M(keyA*_C64F), _M(keyB*_C64F)];
+    var terms = _C64.map(function(c,i){ return _M(c[0]*factors[i%2]); });
+    var offsets = _C64.map(function(c){ return c[1]; });
+    var bb = new Uint8Array(data.length+1); bb[0]=0; bb.set(data,1);
+    var words = _le4(bb);
+    for(var idx=0; idx<words.length; idx++){
+      var word = words[idx];
+      var term = _M(word * (idx%2===0 ? keyA : keyB));
+      var off = _M(_rol16(word) * (idx%2===0 ? _CMA : _CMB));
+      if(idx===0){ term = _M(term + _M(_C64A0*factors[0])); off = _M(off + _C64A1); }
+      terms.push(_M(term));
+      offsets.push(off);
+    }
+    var swapAcc=0n, swapLast=0n, state=0n, acc=0n;
+    var M1=0x76F50F34n,M2=0xC3EFEA97n,M3=0x1881CE3Cn,M4=0x35BD1EC9n,M5=0xCF98B111n,M6=0x87085B9Fn,M7=0x12CEB96Dn,M8=0x257E1D83n,M9=0xA27416F5n,M10=0xD38396FFn,M11=0x7C932B89n,M12=0xBFA49F69n;
+    for(idx=0; idx<terms.length; idx+=2){
+      var x=terms[idx], y=terms[idx+1];
+      var t = _M(_rol16(_M(offsets[idx]+x)));
+      var q = _M(t*M1);
+      swapAcc = _M(swapAcc + _M(_M(_rol16(q)*M2) + q));
+      t = _M(_rol16(_M(offsets[idx+1]+y)));
+      q = _M(t*M3);
+      swapLast = _M(_M(_rol16(q)*M4) + q);
+      swapAcc = _M(swapAcc + swapLast);
+      state = _M(state*keyA + x);
+      state = _M(_rol16(state)*M5);
+      state = _M(_rol16(state)*M6);
+      state = _M(_rol16(state)*M7);
+      state = _M(_rol16(state)*M8);
+      acc = _M(acc + state);
+      t = _M(state*keyB + y);
+      t = _M(_rol16(t)*M9);
+      t = _M(_rol16(t)*M10);
+      state = _M(_rol16(_M(_rol16(t)*M11)) * M12);
+      acc = _M(acc + state);
+    }
+    return [_M(swapLast ^ state), _M(swapAcc ^ acc)];
+  }
+  function _hex(b){
+    var s='';
+    for(var i=0;i<b.length;i++){ s += ('0'+b[i].toString(16).toUpperCase()).slice(-2); }
+    return s;
+  }
+  function edgeSecMsGec(unixTs){
+    var ticks = BigInt(Math.floor(unixTs)) + 11644473600n;
+    ticks -= ticks % 300n;
+    ticks *= 10000000n;
+    var salt = new TextEncoder().encode(ticks.toString() + '6A5AA1D4EAFF4E9FB37E23D68491D6F4');
+    var digest = _shaDigest(salt);
+    var c = _cs64(salt, digest);
+    var cs = new Uint8Array(8);
+    for(var i=0;i<4;i++){ cs[i] = Number((c[0] >> BigInt(i*8)) & 0xFFn); cs[i+4] = Number((c[1] >> BigInt(i*8)) & 0xFFn); }
+    return _hex(cs) + '-' + _hex(digest);
+  }
+  // —— Edge TTS 常量与合成客户端 ——
+  var EDGE_TOKEN = '6A5AA1D4EAFF4E9FB37E23D68491D6F4';
+  var EDGE_GEC_VERSION = '2-143.0.3650.75';
+  var EDGE_VOICE_ZH = 'zh-CN-XiaoxiaoNeural';  // 中文 Xiaoxiao
+  var EDGE_VOICE_EN = 'en-US-BrianNeural';     // 英文（Edge 在线无 Ryan，采用最接近的男声 Brian）
+  function edgeConnId(){
+    if(window.crypto && window.crypto.randomUUID){ return window.crypto.randomUUID().replace(/-/g,''); }
+    var s=''; for(var i=0;i<32;i++){ s += Math.floor(Math.random()*16).toString(16); }
+    return s;
+  }
+  function edgeDateStr(){
+    var d = new Date(), p = function(n){ return ('0'+n).slice(-2); };
+    var days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], mos=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    return days[d.getUTCDay()]+' '+mos[d.getUTCMonth()]+' '+p(d.getUTCDate())+' '+d.getUTCFullYear()+' '+p(d.getUTCHours())+':'+p(d.getUTCMinutes())+':'+p(d.getUTCSeconds())+' GMT+0000 (Coordinated Universal Time)';
+  }
+  function edgeEscapeXml(s){
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
+  }
+  function rateToPct(r){
+    var p = Math.round((r-1)*100);
+    return (p>=0?'+':'') + p + '%';
+  }
+  // 构建合成时间线：与在线播放逐项一致（开场白/序号/遍数/间隔）
+  function buildSegments(words, s){
+    var segs = [];
+    if(!s.skipIntro){
+      segs.push({text:'Creative Learner，听写即将开始，请做好准备，本次听写共 '+words.length+' 个单词、短语或句子。', voice:EDGE_VOICE_ZH, rate:s.zhRate, lead:0});
+      segs.push({text:'每个单词、短语或句子读两遍，中间有几秒钟的间隔，请在每一项前面标上序号。', voice:EDGE_VOICE_ZH, rate:s.zhRate, lead:0});
+    }
+    words.forEach(function(w, wi){
+      var parts = splitMixed(w);
+      var isFirstWord = (wi === 0);
+      if(s.ordinalOn){
+        var ordText = (s.ordinal==='cn') ? ('第'+cnNum(wi+1)+'题') : String(wi+1);
+        segs.push({text:ordText, voice:EDGE_VOICE_ZH, rate:s.zhRate, lead:isFirstWord ? (s.skipIntro ? 0 : 900) : s.interGap*1000});
+      }
+      for(var r=0; r<s.reps; r++){
+        for(var p=0; p<parts.length; p++){
+          var lead = 0;
+          if(p === 0){
+            if(r === 0){
+              if(!s.ordinalOn){
+                lead = isFirstWord ? (s.skipIntro ? 0 : 900) : s.interGap*1000;
+              }else{
+                lead = 350;
+              }
+            }else{
+              lead = s.gap*1000;
+            }
+          }
+          segs.push({text:parts[p].text, voice:parts[p].voice==='zh'?EDGE_VOICE_ZH:EDGE_VOICE_EN, rate:parts[p].voice==='zh'?s.zhRate:s.enRate, lead:lead});
+        }
+      }
+    });
+    return segs;
+  }
+  // 单连接逐段合成：返回每段的 MP3 ArrayBuffer
+  function edgeSynthSegs(segs, onProgress){
+    return new Promise(function(resolve, reject){
+      var url = 'wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1?TrustedClientToken='+EDGE_TOKEN
+        + '&Sec-MS-GEC=' + edgeSecMsGec(Date.now()/1000)
+        + '&Sec-MS-GEC-Version=' + EDGE_GEC_VERSION
+        + '&ConnectionId=' + edgeConnId();
+      var ws = new WebSocket(url);
+      ws.binaryType = 'arraybuffer';
+      edgeWs = ws;
+      var idx = 0, chunks = [], done = false;
+      var idle = null;
+      function armIdle(){
+        clearTimeout(idle);
+        idle = setTimeout(function(){ fail(new Error('合成超时，请检查网络后重试')); }, 45000);
+      }
+      function fail(err){
+        if(done){ return; }
+        done = true; clearTimeout(idle); edgeWs = null;
+        try{ ws.close(); }catch(e){}
+        reject(err);
+      }
+      function sendConfig(){
+        ws.send('X-Timestamp:'+edgeDateStr()+'\r\nContent-Type:application/json; charset=utf-8\r\nPath:speech.config\r\n\r\n'
+          + '{"context":{"synthesis":{"audio":{"metadataoptions":{"sentenceBoundaryEnabled":"false","wordBoundaryEnabled":"false"},"outputFormat":"audio-24khz-48kbitrate-mono-mp3"}}}}\r\n');
+      }
+      function sendItem(i){
+        var it = segs[i];
+        var ssml = "<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='en-US'>"
+          + "<voice name='"+it.voice+"'><prosody pitch='+0Hz' rate='"+rateToPct(it.rate)+"' volume='+0%'>"
+          + edgeEscapeXml(it.text) + '</prosody></voice></speak>';
+        ws.send('X-RequestId:'+edgeConnId()+'\r\nContent-Type:application/ssml+xml\r\nX-Timestamp:'+edgeDateStr()+'Z\r\nPath:ssml\r\n\r\n'+ssml);
+      }
+      ws.onopen = function(){ armIdle(); sendConfig(); };
+      ws.onmessage = function(ev){
+        if(done){ return; }
+        armIdle();
+        if(typeof ev.data === 'string'){
+          if(ev.data.indexOf('Path:turn.end') >= 0){
+            var total = 0;
+            for(var i=0;i<chunks.length;i++){ total += chunks[i].length; }
+            var buf = new Uint8Array(total), o = 0;
+            for(i=0;i<chunks.length;i++){ buf.set(chunks[i], o); o += chunks[i].length; }
+            segs[idx].audio = buf;
+            chunks = [];
+            idx++;
+            if(onProgress){ onProgress(idx); }
+            if(idx >= segs.length){
+              done = true; clearTimeout(idle); edgeWs = null;
+              try{ ws.close(); }catch(e){}
+              resolve();
+            }else{
+              sendItem(idx);
+            }
+          }
+        }else{
+          var b = new Uint8Array(ev.data);
+          if(b.length < 2){ return; }
+          var hlen = (b[0]<<8)|b[1];
+          if(2+hlen > b.length){ return; }
+          var head = '';
+          for(i=2;i<2+hlen;i++){ head += String.fromCharCode(b[i]); }
+          if(head.indexOf('Path:audio') >= 0){
+            chunks.push(b.slice(2+hlen));
+          }
+        }
       };
-      try{ recorder.stop(); }catch(e){ resolve(null); }
+      ws.onerror = function(){ fail(new Error('合成服务连接失败，请检查网络后重试')); };
+      ws.onclose = function(){ if(!done){ fail(new Error('合成连接已断开')); } };
     });
   }
-  function cancelRecorder(){
-    if(recStream){ recStream.getTracks().forEach(function(t){ t.stop(); }); }
-    recorder = null; recStream = null; recChunks = [];
+  // MP3 段 → 按间隔拼接 → WAV
+  function wavFromSamples(samples, sr){
+    var n = samples.length;
+    var ab = new ArrayBuffer(44 + n*2);
+    var dv = new DataView(ab);
+    function wstr(o, s2){ for(var i=0;i<s2.length;i++){ dv.setUint8(o+i, s2.charCodeAt(i)); } }
+    wstr(0,'RIFF'); dv.setUint32(4, 36+n*2, true); wstr(8,'WAVE'); wstr(12,'fmt ');
+    dv.setUint32(16,16,true); dv.setUint16(20,1,true); dv.setUint16(22,1,true);
+    dv.setUint32(24,sr,true); dv.setUint32(28,sr*2,true); dv.setUint16(32,2,true); dv.setUint16(34,16,true);
+    wstr(36,'data'); dv.setUint32(40,n*2,true);
+    var o2=44;
+    for(var i=0;i<n;i++){
+      var s3 = Math.max(-1, Math.min(1, samples[i]));
+      dv.setInt16(o2, s3<0 ? s3*0x8000 : s3*0x7FFF, true);
+      o2 += 2;
+    }
+    return new Blob([ab], {type:'audio/wav'});
+  }
+  var synthRunning = false, synthCancel = false, edgeWs = null;
+  function setSynthUI(on){
+    $('btnPlay').disabled = on;
+    $('btnRecord').disabled = on;
+    $('btnStop').disabled = !on;
+    $('btnPrevWord').disabled = true;
+    $('btnNextWord').disabled = true;
+    if(on){
+      document.getElementById('progressBlock').style.display = 'block';
+    }
+  }
+  function resetSynthUI(){
+    synthRunning = false; synthCancel = false;
+    setSynthUI(false);
+    setProgress(0, 1);
+    syncButtons(false);
+  }
+  async function startDownload(words){
+    if(synthRunning){ return; }
+    var s = getSettings();
+    var segs = buildSegments(words, s);
+    synthRunning = true; synthCancel = false;
+    setSynthUI(true);
+    setStatus('正在后台合成 0/' + segs.length + ' 段…（无需录音）', 'running');
+    setProgress(0, segs.length);
+    try{
+      await edgeSynthSegs(segs, function(done){
+        if(synthCancel){
+          try{ if(edgeWs){ edgeWs.close(); } }catch(e){}
+          return;
+        }
+        setStatus('正在后台合成 ' + Math.min(done, segs.length) + '/' + segs.length + ' 段…（无需录音）', 'running');
+        setProgress(Math.min(done, segs.length), segs.length);
+      });
+      if(synthCancel){ resetSynthUI(); if(clearPending){ clearPending=false; setStatus('准备中…',''); return; } setStatus('已停止', ''); toast('已取消下载', 'error'); return; }
+      setStatus('正在拼接生成 WAV 文件…', 'running');
+      var AudioCtx = window.AudioContext || window.webkitAudioContext;
+      var ac = new AudioCtx();
+      var decoded = [], totalSec = 0;
+      for(var i=0;i<segs.length;i++){
+        if(synthCancel){ try{ ac.close(); }catch(e){} resetSynthUI(); if(clearPending){ clearPending=false; setStatus('准备中…',''); return; } setStatus('已停止',''); toast('已取消下载','error'); return; }
+        var d = await ac.decodeAudioData(segs[i].audio.slice(0));
+        decoded.push(d);
+        totalSec += segs[i].lead/1000 + d.duration;
+      }
+      if(synthCancel){ try{ ac.close(); }catch(e){} resetSynthUI(); if(clearPending){ clearPending=false; setStatus('准备中…',''); return; } setStatus('已停止',''); toast('已取消下载','error'); return; }
+      var sr = 44100;
+      var off = new OfflineAudioContext(1, Math.ceil(totalSec*sr) + sr, sr);
+      var t = 0;
+      for(i=0;i<decoded.length;i++){
+        if(segs[i].lead > 0){ t += segs[i].lead/1000; }
+        var src = off.createBufferSource();
+        src.buffer = decoded[i];
+        src.connect(off.destination);
+        src.start(t);
+        t += decoded[i].duration;
+      }
+      var rendered = await off.startRendering();
+      var wav = wavFromSamples(rendered.getChannelData(0), sr);
+      var url = URL.createObjectURL(wav);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = '单词听写音频_' + words.length + '项.wav';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 5000);
+      try{ ac.close(); }catch(e){}
+      resetSynthUI();
+      setStatus('完成，已保存 WAV 文件', 'done');
+      toast('音频已下载（' + words.length + ' 个单词/短语/句子）', 'ok');
+    }catch(err){
+      resetSynthUI();
+      if(synthCancel){ if(clearPending){ clearPending=false; setStatus('准备中…',''); return; } setStatus('已停止', ''); toast('已取消下载', 'error'); return; }
+      setStatus('下载失败', '');
+      toast((err && err.message) ? err.message : '合成失败，请检查网络后重试', 'error');
+    }
   }
   /* ================= UI 绑定 ================= */
   var $ = function(id){ return document.getElementById(id); };
@@ -663,6 +994,21 @@
       seg.querySelectorAll('button').forEach(function(x){ x.classList.remove('active'); });
       b.classList.add('active');
     });
+  });
+  // 跟读模式：一键预设（间隔0.2s + 跳过开场白 + 不朗读序号），关闭时恢复原设置
+  var followSaved = null;
+  $('followModeCheck').addEventListener('change', function(){
+    var gapR = $('gapRange'), igR = $('interGapRange'), skipC = $('skipIntroCheck'), ordC = $('ordinalOnCheck');
+    if(this.checked){
+      followSaved = { gap: gapR.value, interGap: igR.value, skipIntro: skipC.checked, ordinalOn: ordC.checked };
+      gapR.value = 0.2; igR.value = 0.2; skipC.checked = true; ordC.checked = false;
+      gapR.dispatchEvent(new Event('input')); igR.dispatchEvent(new Event('input'));
+    }else if(followSaved){
+      gapR.value = followSaved.gap; igR.value = followSaved.interGap;
+      skipC.checked = followSaved.skipIntro; ordC.checked = followSaved.ordinalOn;
+      gapR.dispatchEvent(new Event('input')); igR.dispatchEvent(new Event('input'));
+      followSaved = null;
+    }
   });
   // 单词输入解析预览
   var input = $('wordsInput');
@@ -689,31 +1035,64 @@
   function escapeHtml(s){ return s.replace(/[&<>"']/g, function(m){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]; }); }
   input.addEventListener('input', renderPreview);
   renderPreview();
+  // 清空：单词粘贴框与识别栏同步清空，设置与播放恢复默认状态
+  $('btnClear').addEventListener('click', function(){
+    // 打断正在进行的播放/合成（由 clearPending 统一复位，避免“已停止”覆盖）
+    if(synthRunning){ synthCancel = true; }
+    if(running){
+      clearPending = true;
+      cancelledFlag = true;
+      pausedFlag = false;
+      if('speechSynthesis' in window){ window.speechSynthesis.cancel(); }
+    }
+    // 清空输入框与识别栏
+    $('wordsInput').value = '';
+    renderPreview();
+    // 设置恢复默认
+    $('gapRange').value = 6; $('gapVal').textContent = '6s';
+    $('interGapRange').value = 6; $('interGapVal').textContent = '6s';
+    $('repsInput').value = 2;
+    $('zhRateRange').value = 1; $('zhRateVal').textContent = '1.0×';
+    $('enRateRange').value = 0.8; $('enRateVal').textContent = '0.8×';
+    $('skipIntroCheck').checked = false;
+    $('ordinalOnCheck').checked = true;
+    $('followModeCheck').checked = false;
+    followSaved = null;
+    var sg = $('ordinalSeg');
+    sg.querySelectorAll('button').forEach(function(b){ b.classList.remove('active'); });
+    sg.querySelector('button[data-mode="num"]').classList.add('active');
+    // 播放区恢复默认
+    var slider = $('progressSlider');
+    slider.max = 0; slider.value = 0;
+    $('progressBlock').style.display = 'none';
+    setStatus('准备中…', '');
+    syncButtons(false);
+  });
   function getWords(){
     var words = parseWords(input.value);
     if(!words.length){ toast('请先粘贴或输入至少一个单词/短语/句子', 'error'); return null; }
     return words;
   }
-  // 在线播放
+  // 在线播放 / 暂停 / 继续（合二为一，按状态切换）
   $('btnPlay').addEventListener('click', function(){
+    if(running){
+      if(pausedFlag){
+        pausedFlag = false;
+        if('speechSynthesis' in window){ window.speechSynthesis.resume(); }
+      }else{
+        pausedFlag = true;
+        if('speechSynthesis' in window){ window.speechSynthesis.pause(); }
+      }
+      syncButtons(true);
+      setStatus(pausedFlag ? '已暂停' : '继续播放', 'running');
+      return;
+    }
     var ws = getWords(); if(!ws) return;
     runPlayback(ws, false);
   });
-  // 暂停/继续
-  $('btnPause').addEventListener('click', function(){
-    if(!running) return;
-    if(pausedFlag){
-      pausedFlag = false;
-      if('speechSynthesis' in window){ window.speechSynthesis.resume(); }
-    }else{
-      pausedFlag = true;
-      if('speechSynthesis' in window){ window.speechSynthesis.pause(); }
-    }
-    syncButtons(true);
-    setStatus(pausedFlag ? '已暂停' : '继续播放', 'running');
-  });
-  // 停止
+  // 停止（播放中停止；合成下载中取消）
   $('btnStop').addEventListener('click', function(){
+    if(synthRunning){ synthCancel = true; return; }
     cancelledFlag = true;
     pausedFlag = false;
     if('speechSynthesis' in window){ window.speechSynthesis.cancel(); }
@@ -725,39 +1104,11 @@
   $('progressSlider').addEventListener('input', function(){
     if(running){ jumpTo(parseInt(this.value, 10) || 0); }
   });
-  // 下载音频
+  // 下载音频（后台 Edge TTS 合成，无需录音）
   $('btnRecord').addEventListener('click', function(){
-    var words = getWords(); if(!words) return;
-    $('recordOverlay').classList.add('show');
-  });
-  $('btnCancelRecord').addEventListener('click', function(){ $('recordOverlay').classList.remove('show'); });
-  $('btnConfirmRecord').addEventListener('click', function(){
-    var words = getWords();
-    if(!words){ $('recordOverlay').classList.remove('show'); return; }
-    var s = getSettings();
-    $('recordOverlay').classList.remove('show');
-    toast('正在准备录音，请在弹窗中选择当前标签页并勾选"分享标签页音频"', 'ok');
-    startRecorder().then(function(){
-      recorder.start();
-      setTimeout(function(){
-        runPlayback(words, false).then(function(res){
-          if(res==='cancelled'){ stopRecorder().then(function(blob){ if(blob){ blob=null; } cancelRecorder(); }); return; }
-          stopRecorder().then(function(blob){
-            if(!blob){ toast('录音未生成，请重试', 'error'); return; }
-            var url = URL.createObjectURL(blob);
-            var a = document.createElement('a');
-            a.href = url;
-            a.download = '单词听写音频_' + words.length + '词.webm';
-            document.body.appendChild(a); a.click(); a.remove();
-            setTimeout(function(){ URL.revokeObjectURL(url); }, 3000);
-            toast('音频已下载（' + words.length + ' 个单词/短语/句子）', 'ok');
-          });
-        });
-      }, 600);
-    }).catch(function(err){
-      cancelRecorder();
-      toast((err && err.message) ? err.message : '录音被取消或失败', 'error');
-    });
+    var ws = getWords(); if(!ws) return;
+    if(synthRunning){ return; }
+    startDownload(ws);
   });
   // toast
   function toast(msg, type){
