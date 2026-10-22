@@ -434,7 +434,8 @@
       zhRate: parseFloat(document.getElementById('zhRateRange').value),
       enRate: parseFloat(document.getElementById('enRateRange').value),
       skipIntro: document.getElementById('skipIntroCheck').checked,
-      ordinalOn: document.getElementById('ordinalOnCheck').checked
+      ordinalOn: document.getElementById('ordinalOnCheck').checked,
+      follow: document.getElementById('followModeCheck').checked
     };
     // 跟读模式：间隔取最小值0.2s、跳过开场白、不朗读序号
     if(document.getElementById('followModeCheck').checked){
@@ -523,9 +524,19 @@
     highlightWord(0);
     setStatus('准备开始…', 'running');
 
-    // 开场白（即时读取“跳过开场白”开关）；播放中被跳跃/跟读模式重启时立即停止并跳过剩余
+    // 开场白：普通模式播中文提示；跟读模式口播一句英文引导语；播放中被跳跃/跟读模式重启时立即停止并跳过剩余
     var s0 = getSettings();
-    if(!s0.skipIntro){
+    if(s0.follow){
+      setStatus('正在朗读跟读提示…', 'running');
+      await speak('now, read after me.', 'en', s0.enRate);
+      if(myRun !== runId){ return; }
+      if(cancelledFlag){ finishRun('cancelled', myRun); return; }
+      if(!jumpFlag){
+        await sleep(350);
+        if(myRun !== runId){ return; }
+        if(cancelledFlag){ finishRun('cancelled', myRun); return; }
+      }
+    } else if(!s0.skipIntro){
       setStatus('正在朗读开场提示…', 'running');
       await speak('Creative Learner，听写即将开始，请做好准备，本次听写共 ' + words.length + ' 条内容', 'zh', s0.zhRate);
       if(myRun !== runId){ return; }
@@ -797,7 +808,9 @@
   // 构建合成时间线：与在线播放逐项一致（开场白/序号/遍数/间隔）
   function buildSegments(words, s){
     var segs = [];
-    if(!s.skipIntro){
+    if(s.follow){
+      segs.push({text:'now, read after me.', voice:EDGE_VOICE_EN, rate:s.enRate, lead:0});
+    } else if(!s.skipIntro){
       segs.push({text:'Creative Learner，听写即将开始，请做好准备，本次听写共 '+words.length+' 条内容。', voice:EDGE_VOICE_ZH, rate:s.zhRate, lead:0});
       segs.push({text:'每条内容读两遍，中间有几秒钟的间隔，请在每一项前面标上序号。', voice:EDGE_VOICE_ZH, rate:s.zhRate, lead:0});
     }
@@ -814,7 +827,7 @@
           if(p === 0){
             if(r === 0){
               if(!s.ordinalOn){
-                lead = isFirstWord ? (s.skipIntro ? 0 : 900) : s.interGap*1000;
+                lead = isFirstWord ? (s.follow ? 350 : (s.skipIntro ? 0 : 900)) : s.interGap*1000;
               }else{
                 lead = 350;
               }
