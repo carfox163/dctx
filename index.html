@@ -444,7 +444,7 @@
   }
   /* ================= 播放器（实时参数 + 可跳跃） ================= */
   var running = false, pausedFlag = false, cancelledFlag = false, clearPending = false;
-  var jumpFlag = false, previewMode = false;
+  var jumpFlag = false, previewMode = false, runId = 0;
   var words = [], curIdx = 0, curRep = 0;
   function getVoice(voiceType){
     applySelectedVoices();
@@ -512,6 +512,7 @@
     setProgress(idx, count);
   }
   async function runPlayback(list, isPreview){
+    var myRun = ++runId; // 本轮的播放实例：新播放/重启后旧实例立即失效，避免并发踩踏
     words = list; previewMode = !!isPreview;
     running = true; pausedFlag = false; cancelledFlag = false; jumpFlag = false;
     document.getElementById('progressBlock').style.display = 'block';
@@ -522,19 +523,27 @@
     highlightWord(0);
     setStatus('准备开始…', 'running');
 
-    // 开场白（即时读取“跳过开场白”开关）
+    // 开场白（即时读取“跳过开场白”开关）；播放中被跳跃/跟读模式重启时立即停止并跳过剩余
     var s0 = getSettings();
     if(!s0.skipIntro){
       setStatus('正在朗读开场提示…', 'running');
       await speak('Creative Learner，听写即将开始，请做好准备，本次听写共 ' + words.length + ' 个单词、短语或句子。', 'zh', s0.zhRate);
-      if(cancelledFlag){ finishRun('cancelled'); return; }
-      await speak('每个单词、短语或句子读两遍，中间有几秒钟的间隔，请在每一项前面标上序号。', 'zh', s0.zhRate);
-      if(cancelledFlag){ finishRun('cancelled'); return; }
-      await sleep(900);
-      if(cancelledFlag){ finishRun('cancelled'); return; }
+      if(myRun !== runId){ return; }
+      if(cancelledFlag){ finishRun('cancelled', myRun); return; }
+      if(!jumpFlag){
+        await speak('每个单词、短语或句子读两遍，中间有几秒钟的间隔，请在每一项前面标上序号。', 'zh', s0.zhRate);
+        if(myRun !== runId){ return; }
+        if(cancelledFlag){ finishRun('cancelled', myRun); return; }
+        if(!jumpFlag){
+          await sleep(900);
+          if(myRun !== runId){ return; }
+          if(cancelledFlag){ finishRun('cancelled', myRun); return; }
+        }
+      }
     }
 
     while(curIdx < count){
+      if(myRun !== runId){ return; }
       if(cancelledFlag){ break; }
       jumpFlag = false;
       var s = getSettings();
@@ -544,9 +553,11 @@
         setStatus('正在朗读 第 ' + (curIdx+1) + '/' + count + ' 个单词/短语/句子', 'running');
         var ordinalText = (s.ordinal==='cn') ? ('第' + cnNum(curIdx+1) + '题') : String(curIdx+1);
         await speak(ordinalText, 'zh', s.zhRate);
+        if(myRun !== runId){ return; }
         if(cancelledFlag){ break; }
         if(jumpFlag){ continue; }
         await sleep(350);
+        if(myRun !== runId){ return; }
         if(cancelledFlag){ break; }
         if(jumpFlag){ continue; }
       } else {
@@ -556,21 +567,26 @@
       // 朗读单词（每词遍数即时生效）
       if(curRep >= getSettings().reps){ curRep = 0; }
       while(curRep < getSettings().reps){
+        if(myRun !== runId){ return; }
         if(cancelledFlag || jumpFlag){ break; }
         var s2 = getSettings();
         var parts = splitMixed(words[curIdx]);
         for(var pi=0; pi<parts.length; pi++){
+          if(myRun !== runId){ return; }
           if(cancelledFlag || jumpFlag){ break; }
           setStatus('正在朗读 第 ' + (curIdx+1) + '/' + count + ' 个单词/短语/句子（第 ' + (curRep+1) + ' 遍）', 'running');
           await speak(parts[pi].text, parts[pi].voice, parts[pi].voice==='zh' ? s2.zhRate : s2.enRate);
         }
+        if(myRun !== runId){ return; }
         if(cancelledFlag || jumpFlag){ break; }
         curRep++;
+        if(myRun !== runId){ return; }
         if(cancelledFlag || jumpFlag){ break; }
         if(curRep < getSettings().reps){
           await sleep(getSettings().gap * 1000);
         }
       }
+      if(myRun !== runId){ return; }
       if(cancelledFlag){ break; }
       if(jumpFlag){ continue; }
       curRep = 0;
@@ -581,9 +597,11 @@
         await sleep(getSettings().interGap * 1000);
       }
     }
-    if(cancelledFlag){ return finishRun('cancelled'); } else { return finishRun('done'); }
+    if(myRun !== runId){ return; }
+    if(cancelledFlag){ return finishRun('cancelled', myRun); } else { return finishRun('done', myRun); }
   }
-  function finishRun(res){
+  function finishRun(res, myRun){
+    if(myRun !== undefined && myRun !== runId){ return; } // 已被更新的播放实例取代，不再操作状态
     running = false;
     if('speechSynthesis' in window){ window.speechSynthesis.cancel(); }
     syncButtons(false);
@@ -1008,6 +1026,13 @@
       skipC.checked = followSaved.skipIntro; ordC.checked = followSaved.ordinalOn;
       gapR.dispatchEvent(new Event('input')); igR.dispatchEvent(new Event('input'));
       followSaved = null;
+    }
+    // 播放中切换跟读模式：立即停止当前朗读（含开场白），按新设置从头重新播放
+    if(running){
+      pausedFlag = false;
+      if('speechSynthesis' in window){ window.speechSynthesis.cancel(); }
+      var wl = getWords();
+      if(wl && wl.length){ runPlayback(wl, false); }
     }
   });
   // 单词输入解析预览
