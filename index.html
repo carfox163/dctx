@@ -284,8 +284,8 @@
     var vs = window.speechSynthesis.getVoices();
     if(!vs.length){ return; }
     voicesLoaded = true;
-    // ========== 修改：优先 Microsoft Xiaoxiao 中文，Microsoft Ryan 英文 ==========
-    var enCands = vs.filter(function(v){ return /^en\b/i.test(v.lang); });
+    // ========== 修改：英文音色菜单仅保留 en-US / en-GB，中文优先 Microsoft Xiaoxiao ==========
+    var enCands = vs.filter(function(v){ return /^en[-_](US|GB)$/i.test(v.lang); });
     var enDefault = enCands.find(function(v){ return /Microsoft Ryan/i.test(v.name); })
                  || enCands.find(function(v){ return /US|United\s*States|Samantha|Zira|Jenny|Female|Microsoft/i.test(v.name + ' ' + v.lang); })
                  || enCands.find(function(v){ return /en-US/i.test(v.lang); })
