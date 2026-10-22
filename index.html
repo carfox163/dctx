@@ -527,11 +527,11 @@
     var s0 = getSettings();
     if(!s0.skipIntro){
       setStatus('正在朗读开场提示…', 'running');
-      await speak('Creative Learner，听写即将开始，请做好准备，本次听写共 ' + words.length + ' 个单词、短语或句子。', 'zh', s0.zhRate);
+      await speak('Creative Learner，听写即将开始，请做好准备，本次听写共 ' + words.length + ' 条内容', 'zh', s0.zhRate);
       if(myRun !== runId){ return; }
       if(cancelledFlag){ finishRun('cancelled', myRun); return; }
       if(!jumpFlag){
-        await speak('每个单词、短语或句子读两遍，中间有几秒钟的间隔，请在每一项前面标上序号。', 'zh', s0.zhRate);
+        await speak('每条内容读两遍，中间有几秒钟的间隔，请在每一项前面标上序号', 'zh', s0.zhRate);
         if(myRun !== runId){ return; }
         if(cancelledFlag){ finishRun('cancelled', myRun); return; }
         if(!jumpFlag){
@@ -798,8 +798,8 @@
   function buildSegments(words, s){
     var segs = [];
     if(!s.skipIntro){
-      segs.push({text:'Creative Learner，听写即将开始，请做好准备，本次听写共 '+words.length+' 个单词、短语或句子。', voice:EDGE_VOICE_ZH, rate:s.zhRate, lead:0});
-      segs.push({text:'每个单词、短语或句子读两遍，中间有几秒钟的间隔，请在每一项前面标上序号。', voice:EDGE_VOICE_ZH, rate:s.zhRate, lead:0});
+      segs.push({text:'Creative Learner，听写即将开始，请做好准备，本次听写共 '+words.length+' 条内容。', voice:EDGE_VOICE_ZH, rate:s.zhRate, lead:0});
+      segs.push({text:'每条内容读两遍，中间有几秒钟的间隔，请在每一项前面标上序号。', voice:EDGE_VOICE_ZH, rate:s.zhRate, lead:0});
     }
     words.forEach(function(w, wi){
       var parts = splitMixed(w);
