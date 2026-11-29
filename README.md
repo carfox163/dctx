@@ -23,4 +23,8 @@
 ```
 🔥  [单词挑战在线 Vocabulary Challenge](https://creativelearners.netlify.app)<br>
      [github](https://carfox163.github.io/cr/)
-## 单词表下载：https://github.com/carfox163/Vocabulary-Challenge/tree/main/%E5%8D%95%E8%AF%8D%E8%A1%A8
+
+  单词表下载(网盘)  https://creativelearner.lanzouy.com/b0hd1d0af   密码 clearn
+
+  
+# 单词表下载：https://github.com/carfox163/Vocabulary-Challenge/tree/main/%E5%8D%95%E8%AF%8D%E8%A1%A8
