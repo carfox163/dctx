@@ -265,6 +265,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none" /></svg>
         制作音频
       </button>
+      <button class="btn btn-ghost" id="btnTtsStudio" type="button" title="把当前听写条目发到本地 TTS Studio 配音（需先启动本地服务）">🎙 发到 TTS Studio</button>
     </div>
     <div class="progress-block" id="progressBlock" style="display:none">
       <input type="range" id="progressSlider" class="progress-slider" min="0" max="0" value="0" step="1" title="拖动跳跃到指定单词/短语/句子">
@@ -287,6 +288,7 @@
   </div>
 </div>
 <div class="toast-wrap" id="toastWrap"></div>
+<script src="./tts-studio.js"></script>
 <script>
 (function(){
   "use strict";
@@ -849,6 +851,13 @@
   // 一键前往 realdubbing.com（新窗口）
   $('btnGoDubbing').addEventListener('click', function(){
     window.open('https://realdubbing.com/zh/', '_blank');
+  });
+  // 发到本地 TTS Studio：把当前听写条目作为文稿带过去自动导入
+  $('btnTtsStudio').addEventListener('click', function(){
+    var ws = getWords(); if(!ws) return;
+    var text = ws.join('\n');
+    if(window.clTtsStudio){ clTtsStudio.open(text, 'dctx 听写稿'); }
+    else{ toast('TTS Studio 组件未加载，请刷新页面重试', 'error'); }
   });
   // toast
   function toast(msg, type){
